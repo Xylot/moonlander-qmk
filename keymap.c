@@ -19,8 +19,8 @@ enum custom_keycodes {
   ST_USB_3,
   ST_USB_FOLLOW_TOGGLE,
   MON_O, MON_L, MON_DOT,
-  MON_Y, MON_H, MON_N,
-  MON_U, MON_J, MON_M,
+  MON_Y, MON_N,
+  MON_U, MON_M,
   MON_I, MON_K, MON_COMMA, MON_DOWN,
 };
 
@@ -91,7 +91,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
   [6] = LAYOUT_moonlander(
     ST_MACRO_0,     ST_MACRO_1,     ST_MACRO_2,     ST_MACRO_3,     ST_MACRO_4,     KC_TRANSPARENT, ST_MACRO_5,                                     KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT,
     TO(7),          KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT,                                 KC_TRANSPARENT, MON_Y,          MON_U,          MON_I,          MON_O,          KC_TRANSPARENT, KC_TRANSPARENT,
-    KC_TRANSPARENT, ST_USB_0,       ST_USB_1,       ST_USB_2,       ST_USB_3,       KC_TRANSPARENT, ST_USB_FOLLOW_TOGGLE,                                                                       KC_TRANSPARENT, MON_H,          MON_J,          MON_K,          MON_L,          KC_TRANSPARENT, KC_TRANSPARENT,
+    KC_TRANSPARENT, ST_USB_0,       ST_USB_1,       ST_USB_2,       ST_USB_3,       KC_TRANSPARENT, ST_USB_FOLLOW_TOGGLE,                                                                       KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, MON_K,          MON_L,          KC_TRANSPARENT, KC_TRANSPARENT,
     KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT,                                 MON_N,          MON_M,          MON_COMMA,      MON_DOT,        KC_TRANSPARENT, KC_TRANSPARENT,
     TG(6),          KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT,                                                                                                 KC_TRANSPARENT, KC_TRANSPARENT, MON_DOWN,       KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT,
     KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT,                 KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT
@@ -135,9 +135,9 @@ const uint8_t PROGMEM ledmap[][RGB_MATRIX_LED_COUNT][3] = {
         [29] = {133,255,255}, [31] = {73,255,94},
         // USB inputs
         [7] = {73,255,94}, [12] = {73,255,94}, [17] = {73,255,94}, [22] = {73,255,94},
-        // Y/H/N, U/J/M, I/K/comma/Down, O/L/period
-        [62] = {28,255,200}, [63] = {28,255,200}, [64] = {28,255,200},
-        [57] = {155,255,200}, [58] = {155,255,200}, [59] = {155,255,200},
+        // Y/N, U/M, I/K/comma/Down, O/L/period
+        [62] = {28,255,200}, [64] = {28,255,200},
+        [57] = {155,255,200}, [59] = {155,255,200},
         [52] = {224,255,200}, [53] = {224,255,200}, [54] = {224,255,200}, [55] = {224,255,200},
         [47] = {191,255,200}, [48] = {191,255,200}, [49] = {191,255,200},
     },
@@ -291,8 +291,8 @@ static void start_route(uint16_t keycode) {
     } else {
         static const uint16_t hotkeys[] = {
             KC_F13, KC_F14, KC_F15,               // O L .
-            KC_F17, KC_F18, KC_F19,               // Y H N
-            KC_F20, KC_F21, KC_F22,               // U J M
+            KC_F17, KC_F19,                       // Y N
+            KC_F20, KC_F22,                       // U M
             KC_F23, KC_F24, S(KC_F23), S(KC_F24)  // I K , Down
         };
         route.action = hotkeys[keycode - MON_O];
