@@ -376,13 +376,12 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
     }
     break;
     case ST_MACRO_5:
-    if (record->event.pressed) {
-      if (layer_state_is(1)) {
-        send_string("TEMP");
+      if (record->event.pressed && layer_state_is(1)) {
+        // Public builds type TEMP. The private builder fills this slot after linking.
+        static const char text[129] = "TEMP\0MOONLANDER_MACRO_V1";
+        send_string(text);
       }
-    }
-    return false;
-    break;
+      return false;
 
     case DUAL_FUNC_0:
       if (record->tap.count > 0) {
