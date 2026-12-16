@@ -81,7 +81,10 @@ Z/X/C/V now pass through to the underlying layout. F16 is unused.
 The keyboard must follow the KVM switch and PC 1 must have DDC/CI access.
 Release all keys, including the selection key, to run a switch. Another
 press or a two-second wait cancels the pending action (`KVM_RELEASE_TIMEOUT_MS`).
-Temporary routing discards input until the 200 ms reconnection delay has
-passed and all keys are up again. Increase
+When switching from another PC, the keyboard waits 500 ms for PC 1,
+holds the hotkey for 20 ms, then waits 100 ms before switching back.
+The 200 ms reconnection delay brings the total to about 820 ms.
+Temporary routing discards input until that delay has passed and all
+keys are up again. Increase
 `MONITOR_CONNECT_MS` if Windows misses a key or `MONITOR_RESTORE_MS` if the
 KVM switches back too early. There is no acknowledgment or automatic retry.
