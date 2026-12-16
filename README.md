@@ -1,11 +1,77 @@
 # QMK Moonlander Firmware
 
-## Compile
+## Build and flash on Windows
+
+In QMK MSYS, point the build at this repository. A plain build of
+`main` can select the separate keymap inside the QMK checkout.
+Adjust the repository path if you cloned it elsewhere.
+
 ```bash
-qmk compile -kb moonlander -km main
+repo="/c/Users/$USERNAME/Documents/GitHub/moonlander-qmk"
+cd ~/qmk_firmware && make zsa/moonlander:main MAIN_KEYMAP_PATH_1="$repo" &&
+    cp zsa_moonlander_main.bin "$repo/moonlander-monitor-rgb.bin"
 ```
 
-## Flash
+Select `moonlander-monitor-rgb.bin` from this repository in Keymapp.
+Press the physical reset button once when prompted and wait for completion.
+For a read-only check while the keyboard is in bootloader mode, run
+
 ```bash
-qmk flash -kb moonlander -km main
+dfu-util -d 0483:df11 -l
 ```
+
+This filters out unrelated USB devices. An empty list is expected in
+normal keyboard mode.
+
+## Monitor hotkeys on PC 1
+
+On layer 6 each right-hand column selects inputs for one display.
+Each entry lists the physical key and decimal VCP 60 input value.
+
+| Row | U2717D (DEL40EA) | U2718Q (DELA0EC) | LG (GSM5C33) | S2719DGF (DELD0E6) |
+| --- | --- | --- | --- | --- |
+| Top | Y 15 | U 15 | I 15 | O 15 |
+| Home | H 16 | J 16 | K 16 | L 18 |
+| Lower | N 17 | M 17 | Comma 17 | Period 17 |
+| Bottom | | | Down arrow 18 | |
+| Windows hotkeys in order | F17-F19 | F20-F22 | F23, F24, Shift+F23, Shift+F24 | F13-F15 |
+
+The keyboard temporarily selects PC 1, sends the hotkey, restores
+the last tracked input and exits the KVM layer. On PC 1 it skips both switches.
+
+1. In an x64 Visual Studio Developer Command Prompt run `daemon\build.cmd`
+   from this repository. This creates the standalone listener and initializes
+   `daemon\monitor.ini` only if missing.
+2. On PC 1 keep the executable and INI together. Set Executable to the full
+   ControlMyMonitor.exe path without quotes. For upgrades, merge the new
+   entries from `monitor.example.ini` into your local INI. Verify the short
+   monitor IDs match your hardware. Settings are read on every press.
+3. Run `moonlander-hotkeys.exe` in the signed-in Windows session. It requests
+   only configured global hotkeys. If Windows rejects one, the listener
+   skips it, lists it in the tray menu, and keeps the others working.
+   Choose **Reload and retry hotkeys** after freeing a shortcut or adding
+   or clearing an entry. A blank entry releases the listener's registration
+   on reload. Global hotkeys apply to every keyboard. Windows cannot detect
+   shortcuts local to an application, so leave those entries blank.
+   To start at login, put a shortcut in `shell:startup`. Click the Moonlander
+   Hotkeys computer icon in the notification area to open `monitor.ini` or
+   choose Exit. Running with `/check` tests registration and exits
+   (0 success, 1 configuration missing, 2 hotkey unavailable). Exit the
+   running listener before checking or its own shortcuts will appear busy.
+4. Build and flash the updated keymap above. Select the current PC once
+   with a KVM key. The keyboard saves the last explicit selection in user
+   EEPROM across restarts. With no valid selection, USB and monitor routing
+   are skipped. Select again after changing inputs outside the keyboard.
+
+Hold the switch key on Windows or tap it on Mac to open layer 6.
+Release it and choose an input, or press it again to cancel. Ordinary
+keys close the layer and use the underlying Windows or Mac layout.
+Z/X/C/V now pass through to the underlying layout. F16 is unused.
+
+The keyboard must follow the KVM switch and PC 1 must have DDC/CI access.
+Release all keys, including the selection key, to run a switch. Another
+press or a two-second wait cancels the pending action (`KVM_RELEASE_TIMEOUT_MS`).
+Temporary routing discards input until the 200 ms reconnection delay has
+passed and all keys are up again. Increase
+`MONITOR_CONNECT_MS` if Windows misses a key or `MONITOR_RESTORE_MS` if the
+KVM switches back too early. There is no acknowledgment or automatic retry.
