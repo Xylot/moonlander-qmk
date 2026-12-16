@@ -35,8 +35,6 @@ enum tap_dance_codes {
 
 #define DUAL_FUNC_0 LT(8, KC_X)
 
-static uint8_t kvm_active_input = KC_0;
-
 const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
   [0] = LAYOUT_moonlander(
     KC_GRAVE,       KC_1,           KC_2,           KC_3,           KC_4,           KC_5,           KC_LCBR,                                        KC_RCBR,        KC_6,           KC_7,           KC_8,           KC_9,           KC_0,           KC_DELETE,
@@ -189,60 +187,59 @@ bool rgb_matrix_indicators_user(void) {
 
 keymap_config_t keymap_config;
 
-void switch_kvm_input(uint8_t pc_index) {
+static void send_kvm_command(uint8_t key) {
+    // The KVM expects standard six-key reports.
     bool nkro = keymap_config.nkro;
     keymap_config.nkro = false;
-
     tap_code(KC_LEFT_CTRL);
     tap_code(KC_LEFT_CTRL);
-    tap_code(pc_index);
-
+    tap_code(key);
     keymap_config.nkro = nkro;
 }
 
-static void kvm_usb_hotkey(void) {
-    bool nkro = keymap_config.nkro;
-    keymap_config.nkro = false;
+// Reserve the QMK user EEPROM word for the last explicit PC selection.
+#define KVM_INPUT_TAG 0x4B564D00u
 
-    tap_code(KC_LEFT_CTRL);
-    tap_code(KC_LEFT_CTRL);
-    tap_code(KC_U);
-
-    keymap_config.nkro = nkro;
+static uint8_t saved_kvm_input(void) {
+    uint32_t saved = eeconfig_read_user();
+    uint8_t key = (uint8_t)saved;
+    if (saved != (KVM_INPUT_TAG | key)) return KC_NO;
+    return (key >= KC_1 && key <= KC_4) || key == KC_0 ? key : KC_NO;
 }
 
-// Toggle whether USB routing follows main (display) input switches (KVM Ctrl+Ctrl+F7).
-static void kvm_usb_follow_toggle(void) {
-    bool nkro = keymap_config.nkro;
-    keymap_config.nkro = false;
-
-    tap_code(KC_LEFT_CTRL);
-    tap_code(KC_LEFT_CTRL);
-    tap_code(KC_F7);
-
-    keymap_config.nkro = nkro;
+static void select_pc(uint16_t keycode) {
+    static const uint8_t inputs[] = {KC_0, KC_1, KC_2, KC_3, KC_4};
+    uint8_t key = inputs[keycode - ST_MACRO_0];
+    eeconfig_update_user(KVM_INPUT_TAG | key);
+    send_kvm_command(key);
+    // PCs 0 and 4 keep the current layout.
+    if (key == KC_1) layer_move(0);
+    if (key == KC_2 || key == KC_3) layer_move(1);
 }
 
-void kvm_switch_input(uint8_t pc_index) {
-    switch_kvm_input(pc_index);
-    kvm_active_input = pc_index;
-}
+static void kvm_usb_port_select(uint8_t target_input) {
+    uint8_t restore = saved_kvm_input();
+    if (restore == KC_NO) return;
 
-void kvm_usb_port_select(uint8_t target_input) {
-    uint8_t restore = kvm_active_input;
-
-    switch_kvm_input(target_input);
+    send_kvm_command(target_input);
     wait_ms(KVM_SWITCH_DELAY_MS);
-
-    kvm_usb_hotkey();
-
+    send_kvm_command(KC_U);
     wait_ms(KVM_SWITCH_DELAY_MS);
-    switch_kvm_input(restore);
+    send_kvm_command(restore);
 }
 
 bool process_record_user(uint16_t keycode, keyrecord_t *record) {
   if (record->event.pressed && layer_state_is(6) && keycode != TG(6)) layer_off(6);
   switch (keycode) {
+  case ST_MACRO_0 ... ST_MACRO_4:
+    if (record->event.pressed) select_pc(keycode);
+    return false;
+  case ST_USB_0 ... ST_USB_3:
+    if (record->event.pressed) kvm_usb_port_select(KC_1 + (keycode - ST_USB_0));
+    return false;
+  case ST_USB_FOLLOW_TOGGLE:
+    if (record->event.pressed) send_kvm_command(KC_F7);
+    return false;
   case QK_MODS ... QK_MODS_MAX:
     // Mouse keys with modifiers work inconsistently across operating systems, this makes sure that modifiers are always
     // applied to the mouse key that was pressed.
@@ -258,69 +255,6 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
         del_mods(QK_MODS_GET_MODS(keycode));
       }
     }
-    break;
-    case ST_MACRO_0:
-    if (record->event.pressed) {
-        kvm_switch_input(KC_0);
-    }
-    return false;
-    break;
-    case ST_MACRO_1:
-    if (record->event.pressed) {
-        kvm_switch_input(KC_1);
-        layer_move(0);
-    }
-    return false;
-    break;
-    case ST_MACRO_2:
-    if (record->event.pressed) {
-        kvm_switch_input(KC_2);
-        layer_move(1);
-    }
-    return false;
-    break;
-    case ST_MACRO_3:
-    if (record->event.pressed) {
-        kvm_switch_input(KC_3);
-        layer_move(1);
-    }
-    return false;
-    break;
-    case ST_MACRO_4:
-    if (record->event.pressed) {
-        kvm_switch_input(KC_4);
-    }
-    return false;
-    break;
-    case ST_USB_0:
-    if (record->event.pressed) {
-        kvm_usb_port_select(KC_1);
-    }
-    return false;
-    break;
-    case ST_USB_1:
-    if (record->event.pressed) {
-        kvm_usb_port_select(KC_2);
-    }
-    return false;
-    break;
-    case ST_USB_2:
-    if (record->event.pressed) {
-        kvm_usb_port_select(KC_3);
-    }
-    return false;
-    break;
-    case ST_USB_3:
-    if (record->event.pressed) {
-        kvm_usb_port_select(KC_4);
-    }
-    return false;
-    break;
-    case ST_USB_FOLLOW_TOGGLE:
-    if (record->event.pressed) {
-        kvm_usb_follow_toggle();
-    }
-    return false;
     break;
     case ST_MACRO_5:
     if (record->event.pressed) {
