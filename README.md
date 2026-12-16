@@ -1,5 +1,33 @@
 # QMK Moonlander Firmware
 
+## Build privately on Windows
+
+Double-click **Build Private Firmware.cmd**. The builder uses Windows
+PowerShell and .NET Framework, both included with Windows. It expects
+QMK MSYS in `C:\QMK_MSYS` and the ZSA QMK checkout in
+`%USERPROFILE%\qmk_firmware`. QMK uses its bundled Python during compilation.
+You do not need a separate Python installation or Tkinter.
+
+1. Wait for the public firmware to compile. Then enter and confirm the
+   password in the masked fields. Cancel to keep the last build.
+2. Explorer opens `%LOCALAPPDATA%\Moonlander\Private`. Select
+   `moonlander-private.bin` in Keymapp to flash it. Each successful run replaces
+   this file. The builder never flashes the keyboard automatically.
+3. From the Mac layout, open layer 6 and press the existing `TEMP` key.
+   It types the text without pressing Enter. Use a US keyboard layout with
+   Caps Lock off and modifiers released. The limit is 128 printable ASCII
+   characters, including spaces.
+
+**Treat the private firmware and keyboard like a written password.** Anyone
+with the keyboard can type the password, and the binary contains it in
+plain text. Only use the key in a trusted password field. Keep the private
+file out of sync folders, attachments and releases. Git ignores binary
+firmware in this repo, but a forced add can bypass that rule.
+
+The builder inserts the password into the finished image in memory and
+updates the DFU checksum. The source, compiler inputs and ordinary builds
+retain `TEMP`. Flash an ordinary build to restore that behavior.
+
 ## Build and flash on Windows
 
 In QMK MSYS, point the build at this repository. A plain build of

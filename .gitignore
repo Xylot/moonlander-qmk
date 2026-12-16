@@ -1,2 +1,2 @@
-/moonlander-monitor-rgb.bin
-/moonlander-monitor-fast.bin
+# Firmware can contain private macro text. Ignore binaries at every depth.
+*.[bB][iI][nN]
