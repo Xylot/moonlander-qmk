@@ -18,6 +18,10 @@ enum custom_keycodes {
   ST_USB_2,
   ST_USB_3,
   ST_USB_FOLLOW_TOGGLE,
+  MON_O, MON_L, MON_DOT,
+  MON_Y, MON_H, MON_N,
+  MON_U, MON_J, MON_M,
+  MON_I, MON_K, MON_COMMA, MON_DOWN,
 };
 
 
@@ -86,10 +90,10 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
   ),
   [6] = LAYOUT_moonlander(
     ST_MACRO_0,     ST_MACRO_1,     ST_MACRO_2,     ST_MACRO_3,     ST_MACRO_4,     KC_TRANSPARENT, ST_MACRO_5,                                     KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT,
-    TO(7),          KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT,                                 KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT,
-    KC_TRANSPARENT, ST_USB_0,       ST_USB_1,       ST_USB_2,       ST_USB_3,       KC_TRANSPARENT, ST_USB_FOLLOW_TOGGLE,                                                                       KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT,
-    KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT,                                 KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT,
-    TG(6),          KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT,                                                                                                 KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT,
+    TO(7),          KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT,                                 KC_TRANSPARENT, MON_Y,          MON_U,          MON_I,          MON_O,          KC_TRANSPARENT, KC_TRANSPARENT,
+    KC_TRANSPARENT, ST_USB_0,       ST_USB_1,       ST_USB_2,       ST_USB_3,       KC_TRANSPARENT, ST_USB_FOLLOW_TOGGLE,                                                                       KC_TRANSPARENT, MON_H,          MON_J,          MON_K,          MON_L,          KC_TRANSPARENT, KC_TRANSPARENT,
+    KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT,                                 MON_N,          MON_M,          MON_COMMA,      MON_DOT,        KC_TRANSPARENT, KC_TRANSPARENT,
+    TG(6),          KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT,                                                                                                 KC_TRANSPARENT, KC_TRANSPARENT, MON_DOWN,       KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT,
     KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT,                 KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT
   ),
   [7] = LAYOUT_moonlander(
@@ -124,7 +128,19 @@ const uint8_t PROGMEM ledmap[][RGB_MATRIX_LED_COUNT][3] = {
 
     [5] = { {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179}, {7,111,179} },
 
-    [6] = { {133,255,255}, {0,255,255}, {0,0,0}, {0,0,0}, {133,255,255}, {133,255,255}, {0,0,0}, {73,255,94}, {0,0,0}, {0,0,0}, {133,255,255}, {0,0,0}, {73,255,94}, {0,0,0}, {0,0,0}, {133,255,255}, {0,0,0}, {73,255,94}, {0,0,0}, {0,0,0}, {133,255,255}, {0,0,0}, {73,255,94}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {133,255,255}, {0,0,0}, {73,255,94}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0} },
+    [6] = {
+        [0] = {133,255,255}, [1] = {0,255,255}, [4] = {133,255,255},
+        // KVM inputs and USB follow toggle
+        [5] = {133,255,255}, [10] = {133,255,255}, [15] = {133,255,255}, [20] = {133,255,255},
+        [29] = {133,255,255}, [31] = {73,255,94},
+        // USB inputs
+        [7] = {73,255,94}, [12] = {73,255,94}, [17] = {73,255,94}, [22] = {73,255,94},
+        // Y/H/N, U/J/M, I/K/comma/Down, O/L/period
+        [62] = {28,255,200}, [63] = {28,255,200}, [64] = {28,255,200},
+        [57] = {155,255,200}, [58] = {155,255,200}, [59] = {155,255,200},
+        [52] = {224,255,200}, [53] = {224,255,200}, [54] = {224,255,200}, [55] = {224,255,200},
+        [47] = {191,255,200}, [48] = {191,255,200}, [49] = {191,255,200},
+    },
 
     [7] = { {0,255,255}, {0,255,255}, {0,255,255}, {0,255,255}, {0,255,255}, {0,255,255}, {0,0,0}, {0,255,255}, {0,255,255}, {0,0,0}, {0,255,255}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,255,255}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,255,255}, {0,0,0}, {0,255,255}, {0,0,0}, {0,0,0}, {0,255,255}, {0,0,0}, {0,255,255}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,255,255}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,255,255}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0}, {0,0,0} },
 
@@ -224,7 +240,7 @@ static void select_pc(uint16_t keycode) {
     if (key == KC_2 || key == KC_3) layer_move(1);
 }
 
-enum route_phase { IDLE, WAIT_RELEASE, USB_CONNECT, RESTORE, RECONNECT };
+enum route_phase { IDLE, WAIT_RELEASE, USB_CONNECT, MONITOR_CONNECT, MONITOR_DOWN, RESTORE, RECONNECT };
 static struct {
     enum route_phase phase;
     uint16_t action;
@@ -241,7 +257,19 @@ static void schedule_route(enum route_phase phase, uint16_t delay) {
 
 // Keep scanning but discard temporary-host events before QMK queues tap-holds.
 bool should_process_keypress(void) {
-    return is_keyboard_master() && (route.phase == IDLE || route.phase == WAIT_RELEASE);
+    return is_keyboard_master() && (route.phase == IDLE || route.phase == WAIT_RELEASE ||
+                                   (route.phase == MONITOR_DOWN && route.restore == KC_1));
+}
+
+static void press_monitor_key(void) {
+    register_code16(route.action);
+    schedule_route(MONITOR_DOWN, 20);
+}
+
+static void release_monitor_key(void) {
+    unregister_code16(route.action);
+    if (route.restore == KC_1) route.phase = IDLE;
+    else schedule_route(RESTORE, MONITOR_RESTORE_MS);
 }
 
 static void start_route(uint16_t keycode) {
@@ -257,8 +285,24 @@ static void start_route(uint16_t keycode) {
 
     route.restore = saved_kvm_input();
     if (route.restore == KC_NO) return; // No known return destination yet.
-    send_kvm_command(KC_1 + (keycode - ST_USB_0));
-    schedule_route(USB_CONNECT, KVM_SWITCH_DELAY_MS);
+    if (keycode >= ST_USB_0 && keycode <= ST_USB_3) {
+        send_kvm_command(KC_1 + (keycode - ST_USB_0));
+        schedule_route(USB_CONNECT, KVM_SWITCH_DELAY_MS);
+    } else {
+        static const uint16_t hotkeys[] = {
+            KC_F13, KC_F14, KC_F15,               // O L .
+            KC_F17, KC_F18, KC_F19,               // Y H N
+            KC_F20, KC_F21, KC_F22,               // U J M
+            KC_F23, KC_F24, S(KC_F23), S(KC_F24)  // I K , Down
+        };
+        route.action = hotkeys[keycode - MON_O];
+        if (route.restore == KC_1) {
+            press_monitor_key();
+        } else {
+            send_kvm_command(KC_1);
+            schedule_route(MONITOR_CONNECT, MONITOR_CONNECT_MS);
+        }
+    }
 }
 
 void housekeeping_task_user(void) {
@@ -279,6 +323,12 @@ void housekeeping_task_user(void) {
             send_kvm_command(KC_U);
             schedule_route(RESTORE, KVM_SWITCH_DELAY_MS);
             break;
+        case MONITOR_CONNECT:
+            press_monitor_key();
+            break;
+        case MONITOR_DOWN:
+            release_monitor_key();
+            break;
         case RESTORE:
             send_kvm_command(route.restore);
             schedule_route(RECONNECT, KVM_SWITCH_DELAY_MS);
@@ -294,13 +344,16 @@ void housekeeping_task_user(void) {
 
 bool process_record_user(uint16_t keycode, keyrecord_t *record) {
   if (record->event.pressed) {
+    // Typing cancels a pending request. A local hotkey can finish early.
     if (route.phase == WAIT_RELEASE) route.phase = IDLE;
+    if (route.phase == MONITOR_DOWN && route.restore == KC_1) release_monitor_key();
     if (layer_state_is(6) && keycode != TG(6)) layer_off(6);
   }
   switch (keycode) {
   case ST_MACRO_0 ... ST_MACRO_4:
   case ST_USB_0 ... ST_USB_3:
   case ST_USB_FOLLOW_TOGGLE:
+  case MON_O ... MON_DOWN:
     if (record->event.pressed && route.phase == IDLE) {
         route.action = keycode;
         schedule_route(WAIT_RELEASE, KVM_RELEASE_TIMEOUT_MS);
