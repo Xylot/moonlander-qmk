@@ -187,6 +187,13 @@ bool rgb_matrix_indicators_user(void) {
 
 keymap_config_t keymap_config;
 
+static bool all_keys_released(void) {
+    for (uint8_t row = 0; row < MATRIX_ROWS; ++row) {
+        if (matrix_get_row(row)) return false;
+    }
+    return true;
+}
+
 static void send_kvm_command(uint8_t key) {
     // The KVM expects standard six-key reports.
     bool nkro = keymap_config.nkro;
@@ -217,28 +224,87 @@ static void select_pc(uint16_t keycode) {
     if (key == KC_2 || key == KC_3) layer_move(1);
 }
 
-static void kvm_usb_port_select(uint8_t target_input) {
-    uint8_t restore = saved_kvm_input();
-    if (restore == KC_NO) return;
+enum route_phase { IDLE, WAIT_RELEASE, USB_CONNECT, RESTORE, RECONNECT };
+static struct {
+    enum route_phase phase;
+    uint16_t action;
+    uint8_t restore;
+    uint32_t started;
+    uint16_t delay;
+} route;
 
-    send_kvm_command(target_input);
-    wait_ms(KVM_SWITCH_DELAY_MS);
-    send_kvm_command(KC_U);
-    wait_ms(KVM_SWITCH_DELAY_MS);
-    send_kvm_command(restore);
+static void schedule_route(enum route_phase phase, uint16_t delay) {
+    route.phase = phase;
+    route.started = timer_read32();
+    route.delay = delay;
+}
+
+// Keep scanning but discard temporary-host events before QMK queues tap-holds.
+bool should_process_keypress(void) {
+    return is_keyboard_master() && (route.phase == IDLE || route.phase == WAIT_RELEASE);
+}
+
+static void start_route(uint16_t keycode) {
+    route.phase = IDLE;
+    if (keycode >= ST_MACRO_0 && keycode <= ST_MACRO_4) {
+        select_pc(keycode);
+        return;
+    }
+    if (keycode == ST_USB_FOLLOW_TOGGLE) {
+        send_kvm_command(KC_F7);
+        return;
+    }
+
+    route.restore = saved_kvm_input();
+    if (route.restore == KC_NO) return; // No known return destination yet.
+    send_kvm_command(KC_1 + (keycode - ST_USB_0));
+    schedule_route(USB_CONNECT, KVM_SWITCH_DELAY_MS);
+}
+
+void housekeeping_task_user(void) {
+    if (route.phase == IDLE) return;
+    uint32_t elapsed = timer_elapsed32(route.started);
+    if (route.phase == WAIT_RELEASE) {
+        if (elapsed >= route.delay) {
+            route.phase = IDLE;
+        } else if (all_keys_released() && !has_anykey() && !get_mods() &&
+                   !get_weak_mods() && !get_oneshot_mods()) {
+            start_route(route.action);
+        }
+        return;
+    }
+    if (elapsed < route.delay) return;
+    switch (route.phase) {
+        case USB_CONNECT:
+            send_kvm_command(KC_U);
+            schedule_route(RESTORE, KVM_SWITCH_DELAY_MS);
+            break;
+        case RESTORE:
+            send_kvm_command(route.restore);
+            schedule_route(RECONNECT, KVM_SWITCH_DELAY_MS);
+            break;
+        case RECONNECT:
+            // Consume releases for any keys pressed while switching.
+            if (all_keys_released()) route.phase = IDLE;
+            break;
+        default:
+            break;
+    }
 }
 
 bool process_record_user(uint16_t keycode, keyrecord_t *record) {
-  if (record->event.pressed && layer_state_is(6) && keycode != TG(6)) layer_off(6);
+  if (record->event.pressed) {
+    if (route.phase == WAIT_RELEASE) route.phase = IDLE;
+    if (layer_state_is(6) && keycode != TG(6)) layer_off(6);
+  }
   switch (keycode) {
   case ST_MACRO_0 ... ST_MACRO_4:
-    if (record->event.pressed) select_pc(keycode);
-    return false;
   case ST_USB_0 ... ST_USB_3:
-    if (record->event.pressed) kvm_usb_port_select(KC_1 + (keycode - ST_USB_0));
-    return false;
   case ST_USB_FOLLOW_TOGGLE:
-    if (record->event.pressed) send_kvm_command(KC_F7);
+    if (record->event.pressed && route.phase == IDLE) {
+        route.action = keycode;
+        schedule_route(WAIT_RELEASE, KVM_RELEASE_TIMEOUT_MS);
+    }
     return false;
   case QK_MODS ... QK_MODS_MAX:
     // Mouse keys with modifiers work inconsistently across operating systems, this makes sure that modifiers are always
