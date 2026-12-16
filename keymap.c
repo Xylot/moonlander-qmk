@@ -35,10 +35,7 @@ enum tap_dance_codes {
 
 #define DUAL_FUNC_0 LT(8, KC_X)
 
-uint8_t prev_layer = 0;
-uint8_t cur_layer = 0;
 static uint8_t kvm_active_input = KC_0;
-static uint8_t kvm_return_layer = 0;
 
 const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
   [0] = LAYOUT_moonlander(
@@ -54,7 +51,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
     KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT,                                 KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT,
     KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT,                                                                 KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT,
     KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT,                                 KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT,
-    TO(6),          KC_MAC_COPY,    KC_MAC_PASTE,   KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT,                                                                                                 KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT,
+    TG(6),          KC_MAC_COPY,    KC_MAC_PASTE,   KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT,                                                                                                 KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT,
     KC_TRANSPARENT, KC_TRANSPARENT, DUAL_FUNC_0,                    TD(DANCE_3),    KC_TRANSPARENT, KC_TRANSPARENT
   ),
   [2] = LAYOUT_moonlander(
@@ -94,7 +91,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
     TO(7),          KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT,                                 KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT,
     KC_TRANSPARENT, ST_USB_0,       ST_USB_1,       ST_USB_2,       ST_USB_3,       KC_TRANSPARENT, ST_USB_FOLLOW_TOGGLE,                                                                       KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT,
     KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT,                                 KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT,
-    TO(0),          KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT,                                                                                                 KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT,
+    TG(6),          KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT,                                                                                                 KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT,
     KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT,                 KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT
   ),
   [7] = LAYOUT_moonlander(
@@ -113,7 +110,6 @@ extern rgb_config_t rgb_matrix_config;
 
 void keyboard_post_init_user(void) {
   rgb_matrix_enable();
-  cur_layer = get_highest_layer(layer_state);
 }
 
 
@@ -193,29 +189,6 @@ bool rgb_matrix_indicators_user(void) {
 
 keymap_config_t keymap_config;
 
-static void kvm_layer_save_and_enter(void) {
-    kvm_return_layer = get_highest_layer(layer_state);
-    layer_move(6);
-}
-
-static void kvm_layer_exit(void) {
-    if (get_highest_layer(layer_state) == 6) {
-        layer_move(kvm_return_layer);
-    }
-}
-
-layer_state_t layer_state_set_user(layer_state_t state) {
-    uint8_t new_layer = get_highest_layer(state);
-    if (new_layer != cur_layer) {
-        if (new_layer == 6) {
-            kvm_return_layer = cur_layer;
-        }
-        prev_layer = cur_layer;
-        cur_layer = new_layer;
-    }
-    return state;
-}
-
 void switch_kvm_input(uint8_t pc_index) {
     bool nkro = keymap_config.nkro;
     keymap_config.nkro = false;
@@ -268,6 +241,7 @@ void kvm_usb_port_select(uint8_t target_input) {
 }
 
 bool process_record_user(uint16_t keycode, keyrecord_t *record) {
+  if (record->event.pressed && layer_state_is(6) && keycode != TG(6)) layer_off(6);
   switch (keycode) {
   case QK_MODS ... QK_MODS_MAX:
     // Mouse keys with modifiers work inconsistently across operating systems, this makes sure that modifiers are always
@@ -288,7 +262,6 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
     case ST_MACRO_0:
     if (record->event.pressed) {
         kvm_switch_input(KC_0);
-        kvm_layer_exit();
     }
     return false;
     break;
@@ -316,51 +289,44 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
     case ST_MACRO_4:
     if (record->event.pressed) {
         kvm_switch_input(KC_4);
-        layer_move(cur_layer);
     }
     return false;
     break;
     case ST_USB_0:
     if (record->event.pressed) {
         kvm_usb_port_select(KC_1);
-        kvm_layer_exit();
     }
     return false;
     break;
     case ST_USB_1:
     if (record->event.pressed) {
         kvm_usb_port_select(KC_2);
-        kvm_layer_exit();
     }
     return false;
     break;
     case ST_USB_2:
     if (record->event.pressed) {
         kvm_usb_port_select(KC_3);
-        kvm_layer_exit();
     }
     return false;
     break;
     case ST_USB_3:
     if (record->event.pressed) {
         kvm_usb_port_select(KC_4);
-        kvm_layer_exit();
     }
     return false;
     break;
     case ST_USB_FOLLOW_TOGGLE:
     if (record->event.pressed) {
         kvm_usb_follow_toggle();
-        kvm_layer_exit();
     }
     return false;
     break;
     case ST_MACRO_5:
     if (record->event.pressed) {
-      if (prev_layer == 1) {
+      if (layer_state_is(1)) {
         send_string("TEMP");
       }
-      kvm_layer_exit();
     }
     return false;
     break;
@@ -443,32 +409,14 @@ void dance_0_reset(tap_dance_state_t *state, void *user_data) {
     }
     dance_state[0].step = 0;
 }
-void dance_1_finished(tap_dance_state_t *state, void *user_data);
-void dance_1_reset(tap_dance_state_t *state, void *user_data);
-
+// Keep the switch layer active after release until a selection or explicit exit.
 void dance_1_finished(tap_dance_state_t *state, void *user_data) {
-    dance_state[1].step = dance_step(state);
-    switch (dance_state[1].step) {
-        case SINGLE_TAP:
-            // Quick tap while on KVM layer: exit without using a KVM/USB key.
-            if (!state->interrupted) {
-                kvm_layer_exit();
-            }
-            break;
-        case SINGLE_HOLD: kvm_layer_save_and_enter(); break;
+    switch (dance_step(state)) {
+        case SINGLE_HOLD: layer_on(6); break;
         case DOUBLE_HOLD: layer_move(1); break;
     }
 }
 
-void dance_1_reset(tap_dance_state_t *state, void *user_data) {
-    wait_ms(10);
-    switch (dance_state[1].step) {
-        case SINGLE_HOLD:
-            kvm_layer_exit();
-            break;
-    }
-    dance_state[1].step = 0;
-}
 void on_dance_2(tap_dance_state_t *state, void *user_data);
 void dance_2_finished(tap_dance_state_t *state, void *user_data);
 void dance_2_reset(tap_dance_state_t *state, void *user_data);
@@ -608,7 +556,7 @@ void dance_7_reset(tap_dance_state_t *state, void *user_data) {
 
 tap_dance_action_t tap_dance_actions[] = {
         [DANCE_0] = ACTION_TAP_DANCE_FN_ADVANCED(NULL, dance_0_finished, dance_0_reset),
-        [DANCE_1] = ACTION_TAP_DANCE_FN_ADVANCED(NULL, dance_1_finished, dance_1_reset),
+        [DANCE_1] = ACTION_TAP_DANCE_FN_ADVANCED(NULL, dance_1_finished, NULL),
         [DANCE_2] = ACTION_TAP_DANCE_FN_ADVANCED(on_dance_2, dance_2_finished, dance_2_reset),
         [DANCE_3] = ACTION_TAP_DANCE_FN_ADVANCED(on_dance_3, dance_3_finished, dance_3_reset),
         [DANCE_4] = ACTION_TAP_DANCE_FN_ADVANCED(NULL, dance_4_finished, dance_4_reset),
