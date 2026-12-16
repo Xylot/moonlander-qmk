@@ -26,15 +26,19 @@ normal keyboard mode.
 ## Monitor hotkeys on PC 1
 
 On layer 6 each right-hand column selects inputs for one display.
-Each entry lists the physical key and decimal VCP 60 input value.
+Each entry lists the key and either a Dell VCP 60 value or an LG input.
 
 | Row | U2717D (DEL40EA) | U2718Q (DELA0EC) | LG (GSM5C33) | S2719DGF (DELD0E6) |
 | --- | --- | --- | --- | --- |
-| Top | Y 15 | U 15 | I 15 | O 15 |
-| Home | | | K 16 | L 18 |
-| Lower | N 17 | M 17 | Comma 17 | Period 17 |
-| Bottom | | | Down arrow 18 | |
-| Windows hotkeys in order | F17, F19 | F20, F22 | F23, F24, Shift+F23, Shift+F24 | F13-F15 |
+| Top | Y 15 | U 15 | I DP | O 15 |
+| Home | | | K HDMI 1 | L 18 |
+| Lower | N 17 | M 17 | Comma HDMI 2 | Period 17 |
+| Windows hotkeys in order | F17, F19 | F20, F22 | F23, F24, Shift+F23 | F13-F15 |
+
+The LG 27GR95QE uses the NVIDIA driver on PC 1. The listener sends LG's
+input command (DDC source 0x50, VCP 0xF4) only when it finds one GSM5C33.
+Copy the three LG entries from `monitor.example.ini` when upgrading and
+remove the obsolete Shift+F24 entry. Down passes through on updated firmware.
 
 H and J pass through to the underlying layout. The two UltraSharps lose
 contact with Windows when switched to Mini DisplayPort.
