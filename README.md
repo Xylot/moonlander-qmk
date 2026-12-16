@@ -26,19 +26,20 @@ normal keyboard mode.
 ## Monitor hotkeys on PC 1
 
 On layer 6 each right-hand column selects inputs for one display.
-Each entry lists the key and either a Dell VCP 60 value or an LG input.
+Each entry lists the key and the input it selects.
 
 | Row | U2717D (DEL40EA) | U2718Q (DELA0EC) | LG (GSM5C33) | S2719DGF (DELD0E6) |
 | --- | --- | --- | --- | --- |
-| Top | Y 15 | U 15 | I DP | O 15 |
-| Home | | | K HDMI 1 | L 18 |
-| Lower | N 17 | M 17 | Comma HDMI 2 | Period 17 |
+| Top | Y DP | U DP | I DP | O DP |
+| Home | | | K HDMI 1 | L HDMI 2 |
+| Lower | N HDMI | M HDMI | Comma HDMI 2 | Period HDMI 1 |
 | Windows hotkeys in order | F17, F19 | F20, F22 | F23, F24, Shift+F23 | F13-F15 |
 
-The LG 27GR95QE uses the NVIDIA driver on PC 1. The listener sends LG's
-input command (DDC source 0x50, VCP 0xF4) only when it finds one GSM5C33.
-Copy the three LG entries from `monitor.example.ini` when upgrading and
-remove the obsolete Shift+F24 entry. Down passes through on updated firmware.
+All four monitors must be connected to an NVIDIA GPU on PC 1 with the
+64-bit NVIDIA driver installed. The listener checks the connected displays
+on each press and sends the command only when one monitor matches the ID.
+It uses standard DDC/CI input selection for the Dells and the LG-specific
+command for the 27GR95QE. Down passes through on updated firmware.
 
 H and J pass through to the underlying layout. The two UltraSharps lose
 contact with Windows when switched to Mini DisplayPort.
@@ -49,10 +50,12 @@ the last tracked input and exits the KVM layer. On PC 1 it skips both switches.
 1. In an x64 Visual Studio Developer Command Prompt run `daemon\build.cmd`
    from this repository. This creates the standalone listener and initializes
    `daemon\monitor.ini` only if missing.
-2. On PC 1 keep the executable and INI together. Set Executable to the full
-   ControlMyMonitor.exe path without quotes. For upgrades, merge the new
-   entries from `monitor.example.ini` into your local INI. Verify the short
-   monitor IDs match your hardware. Settings are read on every press.
+2. On PC 1 keep the executable and INI together. When upgrading, back up
+   your old INI and copy `monitor.example.ini` to `monitor.ini`. Each command
+   pairs the monitor ID with an input, for example `F14=DELD0E6 HDMI2`.
+   Use `HDMI1` for a monitor with one HDMI port. The listener reads the
+   mapping on every press. The old executable path and command syntax
+   are no longer used.
 3. Run `moonlander-hotkeys.exe` in the signed-in Windows session. It requests
    only configured global hotkeys. If Windows rejects one, the listener
    skips it, lists it in the tray menu, and keeps the others working.

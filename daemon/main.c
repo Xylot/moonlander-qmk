@@ -4,7 +4,7 @@
 #include <shellapi.h>
 #include <strsafe.h>
 
-const WCHAR *switch_lg(const WCHAR *input);
+const WCHAR *switch_input(WCHAR *command);
 
 static WCHAR config[MAX_PATH];
 static const struct {
@@ -25,32 +25,13 @@ static int error(const WCHAR *message) {
 
 // Read on each press so edits do not require a restart.
 static int run_action(int id) {
-    WCHAR exe[MAX_PATH], args[1024], command[1400];
+    WCHAR args[64];
     DWORD length = GetPrivateProfileStringW(L"Commands", keys[id].name, L"", args, ARRAYSIZE(args), config);
     if (!length) return 0;
     if (length >= ARRAYSIZE(args)-1)
         return error(L"Command too long in monitor.ini.");
-    static const WCHAR lg[] = L"LG GSM5C33 ";
-    if (!wcsncmp(args, lg, ARRAYSIZE(lg)-1)) {
-        const WCHAR *message = switch_lg(args + ARRAYSIZE(lg)-1);
-        return message ? error(message) : 0;
-    }
-    length = GetPrivateProfileStringW(L"Monitor", L"Executable", L"", exe, ARRAYSIZE(exe), config);
-    if (!length || length >= ARRAYSIZE(exe)-1 ||
-        FAILED(StringCchPrintfW(command, ARRAYSIZE(command), L"\"%s\" %s", exe, args)))
-        return error(L"Check the executable path and arguments in monitor.ini.");
-
-    STARTUPINFOW startup = {0};
-    PROCESS_INFORMATION process;
-    startup.cb = sizeof(startup);
-    startup.dwFlags = STARTF_USESHOWWINDOW;
-    startup.wShowWindow = SW_HIDE;
-    if (!CreateProcessW(exe, command, NULL, NULL, FALSE, CREATE_NO_WINDOW,
-                        NULL, NULL, &startup, &process))
-        return error(L"Could not launch ControlMyMonitor. Check Executable in monitor.ini.");
-    CloseHandle(process.hThread);
-    CloseHandle(process.hProcess);
-    return 0;
+    const WCHAR *message = switch_input(args);
+    return message ? error(message) : 0;
 }
 
 #define TRAY_EVENT (WM_APP + 1)
