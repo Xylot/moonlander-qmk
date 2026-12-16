@@ -4,6 +4,8 @@
 #include <shellapi.h>
 #include <strsafe.h>
 
+const WCHAR *switch_lg(const WCHAR *input);
+
 static WCHAR config[MAX_PATH];
 static const struct {
     const WCHAR *name;
@@ -13,7 +15,7 @@ static const struct {
     {L"F17", VK_F17, 0}, {L"F18", VK_F18, 0}, {L"F19", VK_F19, 0},
     {L"F20", VK_F20, 0}, {L"F21", VK_F21, 0}, {L"F22", VK_F22, 0},
     {L"F23", VK_F23, 0}, {L"F24", VK_F24, 0},
-    {L"Shift+F23", VK_F23, MOD_SHIFT}, {L"Shift+F24", VK_F24, MOD_SHIFT},
+    {L"Shift+F23", VK_F23, MOD_SHIFT},
 };
 
 static int error(const WCHAR *message) {
@@ -28,6 +30,11 @@ static int run_action(int id) {
     if (!length) return 0;
     if (length >= ARRAYSIZE(args)-1)
         return error(L"Command too long in monitor.ini.");
+    static const WCHAR lg[] = L"LG GSM5C33 ";
+    if (!wcsncmp(args, lg, ARRAYSIZE(lg)-1)) {
+        const WCHAR *message = switch_lg(args + ARRAYSIZE(lg)-1);
+        return message ? error(message) : 0;
+    }
     length = GetPrivateProfileStringW(L"Monitor", L"Executable", L"", exe, ARRAYSIZE(exe), config);
     if (!length || length >= ARRAYSIZE(exe)-1 ||
         FAILED(StringCchPrintfW(command, ARRAYSIZE(command), L"\"%s\" %s", exe, args)))
