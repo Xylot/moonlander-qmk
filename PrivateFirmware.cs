@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
@@ -40,13 +41,42 @@ public static class PrivateFirmware
         return offset;
     }
 
-    static void Save(byte[] image, int offset, string password, string folder)
+    static string BuildTemplate()
     {
+        var start = new ProcessStartInfo {
+            FileName = @"C:\QMK_MSYS\usr\bin\bash.exe",
+            Arguments = "-lc \"cd ~/qmk_firmware && repo=$(cygpath -au \\\"$KEYMAP_ROOT\\\") && " +
+                        "make -j4 zsa/moonlander:main MAIN_KEYMAP_PATH_1=\\\"$repo\\\"\"",
+            UseShellExecute = false
+        };
+        using (var process = Process.Start(start))
+        {
+            process.WaitForExit();
+            if (process.ExitCode != 0)
+                throw new InvalidOperationException("QMK build failed. Check the console for details.");
+        }
+        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+                            @"qmk_firmware\.build\zsa_moonlander_main.bin");
+    }
+
+    static void ValidatePassword(string password, string confirmation)
+    {
+        if (password != confirmation)
+            throw new ArgumentException("Passwords do not match.");
         if (password.Length == 0 || password.Length >= SlotSize)
             throw new ArgumentException("Enter 1 to 128 characters.");
         foreach (char ch in password)
             if (ch < ' ' || ch > '~')
                 throw new ArgumentException("Use printable US ASCII characters only.");
+    }
+
+    static void Save(string source, string password, string folder)
+    {
+        string target = Path.Combine(folder, "moonlander-private.bin");
+        if (String.Equals(Path.GetFullPath(source), target, StringComparison.OrdinalIgnoreCase))
+            throw new IOException("The private output file cannot be used as a template.");
+        byte[] image = File.ReadAllBytes(source);
+        int offset = FindSlot(image);
 
         // Reject redirected paths and Git worktrees before creating any private file.
         for (var dir = new DirectoryInfo(folder); dir != null; dir = dir.Parent)
@@ -57,7 +87,6 @@ public static class PrivateFirmware
                 throw new IOException("Private output must be outside Git and redirected folders.");
         }
         Directory.CreateDirectory(folder);
-        string target = Path.Combine(folder, "moonlander-private.bin");
         string temp = Path.Combine(folder, Guid.NewGuid().ToString("N") + ".bin");
         try
         {
@@ -78,12 +107,8 @@ public static class PrivateFirmware
 
     public static void Run()
     {
-        string profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                                      @"Moonlander\Private");
-        byte[] image = File.ReadAllBytes(Path.Combine(profile,
-            @"qmk_firmware\.build\zsa_moonlander_main.bin"));
-        int offset = FindSlot(image);
 
         Application.EnableVisualStyles();
         using (var form = new Form {
@@ -96,10 +121,11 @@ public static class PrivateFirmware
                 WrapContents = false, Dock = DockStyle.Fill };
             var first = new TextBox { UseSystemPasswordChar = true, Width = 390 };
             var confirm = new TextBox { UseSystemPasswordChar = true, Width = 390 };
-            var build = new Button { Text = "Save firmware", AutoSize = true };
+            var existing = new Button { Text = "Use existing .bin...", AutoSize = true };
+            var build = new Button { Text = "Build new firmware", AutoSize = true };
             var cancel = new Button { Text = "Cancel", DialogResult = DialogResult.Cancel };
             var buttons = new FlowLayoutPanel { AutoSize = true, WrapContents = false };
-            buttons.Controls.AddRange(new Control[] { build, cancel });
+            buttons.Controls.AddRange(new Control[] { existing, build, cancel });
             panel.Controls.AddRange(new Control[] {
                 new Label { AutoSize = true, Text =
                     "The password can be recovered from the file and keyboard.\n" +
@@ -110,19 +136,45 @@ public static class PrivateFirmware
             form.Controls.Add(panel);
             form.AcceptButton = build;
             form.CancelButton = cancel;
-            build.Click += delegate {
+            Action<Exception> warn = error =>
+                MessageBox.Show(form, error.Message, Title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            Action<string> save = source => {
                 try
                 {
-                    if (first.Text != confirm.Text)
-                        throw new ArgumentException("Passwords do not match.");
-                    Save(image, offset, first.Text, folder);
+                    Save(source, first.Text, folder);
                     form.DialogResult = DialogResult.OK;
                 }
-                catch (Exception error)
-                {
-                    MessageBox.Show(form, error.Message, Title, MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                }
+                catch (Exception error) { warn(error); }
             };
+            var worker = new BackgroundWorker();
+            worker.DoWork += (sender, args) => args.Result = BuildTemplate();
+            worker.RunWorkerCompleted += (sender, args) => {
+                panel.Enabled = true;
+                build.Text = "Build new firmware";
+                if (args.Error != null) warn(args.Error);
+                else save((string)args.Result);
+            };
+            form.FormClosing += (sender, args) => args.Cancel = worker.IsBusy;
+            EventHandler start = (sender, args) => {
+                try { ValidatePassword(first.Text, confirm.Text); }
+                catch (ArgumentException error) { warn(error); return; }
+                if (sender == existing)
+                {
+                    using (var picker = new OpenFileDialog {
+                        Title = "Select a public Moonlander TEMP template",
+                        InitialDirectory = Environment.GetEnvironmentVariable("KEYMAP_ROOT"),
+                        Filter = "Firmware binaries (*.bin)|*.bin", RestoreDirectory = true })
+                    {
+                        if (picker.ShowDialog(form) == DialogResult.OK) save(picker.FileName);
+                    }
+                    return;
+                }
+                panel.Enabled = false;
+                build.Text = "Building...";
+                worker.RunWorkerAsync();
+            };
+            existing.Click += start;
+            build.Click += start;
             if (form.ShowDialog() == DialogResult.OK)
                 Process.Start("explorer.exe", "\"" + folder + "\"");
         }
