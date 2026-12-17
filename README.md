@@ -101,8 +101,9 @@ the last tracked input and exits the KVM layer. On PC 1 it skips both switches.
    EEPROM across restarts. With no valid selection, USB and monitor routing
    are skipped. Select again after changing inputs outside the keyboard.
 
-Hold the switch key on Windows or tap it on Mac to open layer 6.
-Release it and choose an input, or press it again to cancel. Ordinary
+On Windows and Mac, layer 6 opens as soon as you press the switch key.
+It stays open after release. Press again to cancel. On Windows, tap
+then hold the switch key to enter Mac mode. Ordinary
 keys close the layer and use the underlying Windows or Mac layout.
 Z/X/C/V now pass through to the underlying layout. F16 is unused.
 

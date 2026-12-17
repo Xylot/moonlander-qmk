@@ -93,7 +93,7 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
     TO(7),          KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT,                                 KC_TRANSPARENT, MON_Y,          MON_U,          MON_I,          MON_O,          KC_TRANSPARENT, KC_TRANSPARENT,
     KC_TRANSPARENT, ST_USB_0,       ST_USB_1,       ST_USB_2,       ST_USB_3,       KC_TRANSPARENT, ST_USB_FOLLOW_TOGGLE,                                                                       KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, MON_K,          MON_L,          KC_TRANSPARENT, KC_TRANSPARENT,
     KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT,                                 MON_N,          MON_M,          MON_COMMA,      MON_DOT,        KC_TRANSPARENT, KC_TRANSPARENT,
-    TG(6),          KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT,                                                                                                 KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT,
+    KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT,                                                                                                 KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT,
     KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT,                 KC_TRANSPARENT, KC_TRANSPARENT, KC_TRANSPARENT
   ),
   [7] = LAYOUT_moonlander(
@@ -347,9 +347,17 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
     // Typing cancels a pending request. A local hotkey can finish early.
     if (route.phase == WAIT_RELEASE) route.phase = IDLE;
     if (route.phase == MONITOR_DOWN && route.restore == KC_1) release_monitor_key();
-    if (layer_state_is(6) && keycode != TG(6)) layer_off(6);
+    if (keycode == TD(DANCE_1) || keycode == TG(6)) {
+        // Toggle immediately. Windows still tracks the second hold for Mac mode.
+        layer_invert(6);
+    } else if (layer_state_is(6)) {
+        layer_off(6);
+    }
   }
   switch (keycode) {
+  case TG(6):
+    // Suppress QMK's toggle on release.
+    return false;
   case ST_MACRO_0 ... ST_MACRO_4:
   case ST_USB_0 ... ST_USB_3:
   case ST_USB_FOLLOW_TOGGLE:
@@ -461,12 +469,8 @@ void dance_0_reset(tap_dance_state_t *state, void *user_data) {
     }
     dance_state[0].step = 0;
 }
-// Keep the switch layer active after release until a selection or explicit exit.
 void dance_1_finished(tap_dance_state_t *state, void *user_data) {
-    switch (dance_step(state)) {
-        case SINGLE_HOLD: layer_on(6); break;
-        case DOUBLE_HOLD: layer_move(1); break;
-    }
+    if (dance_step(state) == DOUBLE_HOLD) layer_move(1);
 }
 
 void on_dance_2(tap_dance_state_t *state, void *user_data);
